@@ -18,6 +18,9 @@ It started as a pygame project in 2021. There are now two versions with the same
 | Online, keyboard | Arrows or `W` `A` `S` `D` | Hold `Space` |
 | Online, phone | Drag anywhere | Fires while touching |
 
+Both players start with 5, 10, 20 or 30 health. Online, whoever creates the game picks it on the menu. On the desktop,
+press `H` before a round.
+
 ## Run the desktop game
 
 ```

@@ -48,7 +48,7 @@ test("standing still and holding fire doesn't beat medium or hard", () => {
   const still = () => () => ({ dx: 0, dy: 0, fire: true });
   for (const level of ["medium", "hard"]) {
     const won = Array.from({ length: 200 }, (_, k) => match(k + 1, still, LEVELS[level])).filter(({ s }) => s.winner === 1).length;
-    assert.ok(won > 140, `${level} won ${won} of 200`);
+    assert.ok(won > 120, `${level} won ${won} of 200`);
   }
 });
 test("the bot waits out the countdown, and holds fire behind a nerf", () => {

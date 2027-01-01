@@ -25,9 +25,15 @@ test("gun levels, fire rate and laser damage match main.py", () => {
 test("a shot crosses and hits either way; no shots in the countdown", () => {
   for (const i of [0, 1]) {
     const s = live(); S.fire(s, i); run(s, 120);
-    assert.equal(s.ships[1 - i].hp, 9); assert.equal(s.ships[i].hp, 10); assert.equal(s.bullets.length, 0);
+    assert.equal(s.ships[1 - i].hp, 9.5); assert.equal(s.ships[i].hp, 10); assert.equal(s.bullets.length, 0);
   }
   const s = S.newRound(0); run(s, 100, [true, true]); assert.equal(s.bullets.length, 0);
+});
+test("every gun does half damage to ships", () => {
+  for (const [gun, level, lost] of [["normal", 1, 0.5], ["laser", 1, 1], ["laser", 5, 3]]) {
+    const s = live(); Object.assign(s.ships[0], { gun, level }); S.fire(s, 0); run(s, 120);
+    assert.equal(s.ships[1].hp, 10 - lost);
+  }
 });
 test("shield soaks, overflows and expires", () => {
   const p = live().ships[0];
@@ -56,6 +62,15 @@ test("last hit claims a pickup; hits count double when 3+ behind", () => {
   const s = live(); s.items.push({ kind: "shield", x: 400, y: 200, hp: 1, maxHp: 3, expires: 1e12, barUntil: 0 });
   S.fire(s, 1); run(s, 60); assert.equal(s.ships[1].shield, 3); assert.equal(s.claims, 1); assert.equal(s.items.length, 0);
 });
+test("starting health applies to both ships, and the comeback gap scales with it", () => {
+  for (const [hp, gap] of [[5, 2], [10, 3], [20, 6], [30, 9]]) {
+    const s = S.newRound(0, 1, [0, 0], rng(1), hp);
+    assert.deepEqual(s.ships.map((x) => x.hp), [hp, hp]);
+    s.ships[0].hp = hp - gap + 1; assert.equal(S.trailing(s), -1);
+    s.ships[0].hp = hp - gap; assert.equal(S.trailing(s), 0);
+  }
+  assert.equal(S.newRound().startHp, 10);
+});
 test("ships stay in their own half", () => {
   const s = live();
   for (let k = 0; k < 500; k++) { S.moveShip(s.ships[0], 0, 9, -9, s.t); S.moveShip(s.ships[1], 1, -9, 9, s.t); }
@@ -64,7 +79,7 @@ test("ships stay in their own half", () => {
 test("win is scored once, double KO is a draw, state survives JSON", () => {
   let s = live(); s.ships[1].hp = 1; S.fire(s, 0); run(s, 300, [true, true]);
   assert.equal(s.winner, 0); assert.deepEqual(s.wins, [1, 0]);
-  s = live(); s.ships[0].hp = s.ships[1].hp = 1; S.fire(s, 0); S.fire(s, 1); run(s, 120);
+  s = live(); s.ships[0].hp = s.ships[1].hp = 0.5; S.fire(s, 0); S.fire(s, 1); run(s, 120);
   assert.equal(s.winner, "draw"); assert.deepEqual(s.wins, [0, 0]);
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
 });

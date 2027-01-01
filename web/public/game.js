@@ -25,7 +25,7 @@ const FIRE = ["Space", "Slash", "KeyF"];
 let finger = null; // {id, x, y, wantX, wantY}: how far the drag still wants the ship to go
 
 addEventListener("keydown", (e) => {
-  if (!$("panel").hidden && ["BUTTON", "INPUT"].includes(document.activeElement.tagName)) return;
+  if (!$("panel").hidden && ["BUTTON", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code in MOVE || FIRE.includes(e.code)) { keys.add(e.code); e.preventDefault(); }
   if (e.repeat) return;
@@ -250,7 +250,7 @@ function draw(dt) {
       g.ellipse(...at(s.x, s.y), 37, 25, 0, 0, 7);
       g.stroke();
     }
-    if (t < s.barUntil) bar(s.x, s.y, 25, 59, s.hp, S.START_HP);
+    if (t < s.barUntil) bar(s.x, s.y, 25, 59, s.hp, state.startHp);
   });
   for (const p of sparks) {
     p.x += (p.vx * dt) / TICK;
@@ -297,7 +297,7 @@ function hostTick() {
   S.step(state, [firing(), move ? move.fire : ready && guest.fire === true]);
   if (state.winner !== null && (again || (ready && guest.again === true))) {
     again = false;
-    state = S.newRound(state.t, state.round + 1, state.wins);
+    state = S.newRound(state.t, state.round + 1, state.wins, Math.random, startHp());
   }
 }
 function guestTick() {
@@ -319,7 +319,8 @@ function receive(data) {
 }
 
 // ---------- panel ----------
-function panel(title, status, { button = null, second = null, help = false, share = false, levels = false } = {}) {
+const startHp = () => Number($("hp").value); // the host picks, and it's the same for both players
+function panel(title, status, { button = null, second = null, help = false, share = false, levels = false, health = false } = {}) {
   $("panel").hidden = false;
   document.body.classList.remove("playing");
   $("title").textContent = title;
@@ -331,6 +332,7 @@ function panel(title, status, { button = null, second = null, help = false, shar
   $("help").hidden = !help;
   $("share").hidden = !share;
   $("levels").hidden = !levels;
+  $("health").hidden = !health;
 }
 function hidePanel() {
   $("panel").hidden = true;
@@ -348,7 +350,7 @@ function showResult() {
   setTimeout(() => { // let the explosion play first
     if (shownFor !== round || !linked) return;
     const title = state.winner === "draw" ? "DRAW" : state.winner === me ? "YOU WIN" : "YOU LOSE";
-    panel(title, `Wins: you ${state.wins[me]}, ${bot ? `${level} bot` : "enemy"} ${state.wins[1 - me]}`, { button: "Play again", second: bot && "Main menu" });
+    panel(title, `Wins: you ${state.wins[me]}, ${bot ? `${level} bot` : "enemy"} ${state.wins[1 - me]}`, { button: "Play again", second: bot && "Main menu", health: me === 0 });
   }, 1000);
 }
 function playAgain() {
@@ -362,7 +364,7 @@ function startSolo(chosen) {
   level = chosen;
   bot = makeBot(1, Math.random, LEVELS[level]);
   linked = true;
-  state = S.newRound();
+  state = S.newRound(0, 1, [0, 0], Math.random, startHp());
   hidePanel();
 }
 
@@ -387,7 +389,7 @@ function begin() {
         shownFor = guest = mine = before = null;
         again = false;
         // the host keeps the score across a dropped link, but starts the round over
-        state = me === 0 ? S.newRound(state?.t ?? 0, (state?.round ?? 0) + 1, state?.wins ?? [0, 0]) : null;
+        state = me === 0 ? S.newRound(state?.t ?? 0, (state?.round ?? 0) + 1, state?.wins ?? [0, 0], Math.random, startHp()) : null;
         hidePanel();
       },
       message: receive,
@@ -405,7 +407,7 @@ function begin() {
 $("go").onclick = () => (link || bot ? playAgain() : begin());
 $("solo").onclick = () => {
   if (bot) location.reload();
-  else if ($("levels").hidden) panel("PLAY AGAINST A BOT", "How good should it be?", { levels: true, second: "Back", help: true });
+  else if ($("levels").hidden) panel("PLAY AGAINST A BOT", "How good should it be?", { levels: true, health: true, second: "Back", help: true });
   else menu();
 };
 for (const b of document.querySelectorAll("[data-level]")) b.onclick = () => startSolo(b.dataset.level);
@@ -430,7 +432,7 @@ const resuming = params.has("host");
 const menu = () => panel(
   "SPACE FIGHTERS",
   joining ? "A friend invited you to a duel." : resuming ? "Your game was interrupted." : "Duel a friend on another device, or fly solo against a bot.",
-  { button: joining ? "Join the game" : resuming ? "Resume" : "Create a game", second: !joining && !resuming && "Play against a bot", help: true },
+  { button: joining ? "Join the game" : resuming ? "Resume" : "Create a game", second: !joining && !resuming && "Play against a bot", health: !joining, help: true },
 );
 menu();
 requestAnimationFrame(frame);

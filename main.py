@@ -2,7 +2,7 @@
 
 Player 1 (bottom): arrows to move, hold / to fire.
 Player 2 (top):    WASD to move, hold F to fire.
-Space starts, R plays the next round, M mutes, Esc quits.
+Space starts, R plays the next round, H changes the starting health, M mutes, Esc quits.
 Saving this file restarts the running game.
 
 Power-ups (3 hits to claim, 6 for the rare square buffs; last shot gets it):
@@ -12,11 +12,12 @@ Power-ups (3 hits to claim, 6 for the rare square buffs; last shot gets it):
     shield = soaks up 3 damage
     bullet = normal gun
     three balls = spread gun (3 shots in a fan)
-    pink beam = laser gun (fast, 2 damage, slower to fire)
+    pink beam = laser gun (fast, double damage, slower to fire)
 
 Guns last all round. Picking up the gun you already hold upgrades it: normal and
 spread add a bullet, the laser gets bigger and hits harder. Lv5 is the top, and a
-different gun starts at Lv1. If you are 3+ HP behind, your hits on pickups count double.
+different gun starts at Lv1. If you are behind by 30% of the starting health (3 of 10),
+your hits on pickups count double.
 
 Square ones are rarer and last 30 seconds. Green buffs, red nerfs,
 and whoever shoots it gets it, so don't shoot the red ones:
@@ -36,8 +37,9 @@ SHIP_SPEED = 2
 BULLET_SPEED = 5
 COOLDOWN_MS = 300
 START_HP = 10
+SHIP_DAMAGE = 0.5         # HP a ship loses per point of shot damage; power-ups take the full point
+HP_CHOICES = (5, 10, 20, 30)  # H picks one; it is the same for both players
 MAX_GUN_LEVEL = 5
-COMEBACK_HP = 3           # this far behind, your hits on pickups count double
 FLASH_MS = 80
 RATE = 22050              # sound sample rate
 SPAWN_MS = (3000, 7000)   # random wait between power-ups
@@ -86,7 +88,7 @@ class Ship(pygame.sprite.Sprite):
         self.rect = image.get_rect(center=pos)
         self.keys, self.fire_key, self.direction = keys, fire_key, direction
         self.area = area  # each ship stays in its own half
-        self.hp = START_HP
+        self.hp = self.start_hp = START_HP
         self.last_shot = float("-inf")
         self.rapid_until = self.speed_until = 0
         self.bar_until = self.flash_until = 0
@@ -172,7 +174,7 @@ class Ship(pygame.sprite.Sprite):
             if until > now:
                 out.append((kind, f"{seconds_left(until, now)}s"))
         if self.shield and self.shield_until > now:
-            out.append(("shield", f"x{self.shield} {seconds_left(self.shield_until, now)}s"))
+            out.append(("shield", f"x{self.shield:g} {seconds_left(self.shield_until, now)}s"))
         return out
 
 
@@ -220,10 +222,10 @@ def seconds_left(until, now):
 
 def draw_bar(screen, rect, hp, max_hp):
     """Health bar just above rect. HP has no cap, so past max_hp the bar grows."""
-    width = rect.width * max(hp, max_hp) // max_hp
+    width = int(rect.width * max(hp, max_hp) / max_hp)
     back = pygame.Rect(rect.centerx - width // 2, max(rect.y - 8, 0), width, 5)
     screen.fill("red", back)
-    screen.fill("green3", (back.x, back.y, rect.width * max(hp, 0) // max_hp, back.height))
+    screen.fill("green3", (back.x, back.y, int(rect.width * max(hp, 0) / max_hp), back.height))
 
 
 def draw_gun(screen, ship):
@@ -283,12 +285,13 @@ class Sparks:
         self.items = [s for s in self.items if s[4] > 0]
 
 
-def draw_start(screen, big, font):
+def draw_start(screen, big, font, start_hp):
     lines = [(big, "SPACE FIGHTERS", 90), (font, "Player 1 (bottom):  arrows to move,  hold  /  to fire", 165),
              (font, "Player 2 (top):  W A S D to move,  hold  F  to fire", 195),
              (font, "Shoot pickups to claim them. The last hit gets it. Avoid the red ones.", 240),
              (font, "Claim the gun you already have to upgrade it.", 265),
-             (font, "Press SPACE to start      M mutes      Esc quits", 330)]
+             (font, f"Starting health: {start_hp}      Press H to change", 300),
+             (font, "Press SPACE to start      M mutes      Esc quits", 335)]
     for f, line, y in lines:
         text = f.render(line, True, "white")
         screen.blit(text, text.get_rect(center=(WIDTH // 2, y)))
@@ -311,6 +314,11 @@ def reload_if_changed(loaded_mtime):
     os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
 
 
+def set_health(ships, hp):
+    for ship in ships:
+        ship.hp = ship.start_hp = hp
+
+
 def new_game():
     half = HEIGHT // 2
     p1 = Ship("Player 1", load("spaceship.png"), load("bullet.png"), (WIDTH // 2, HEIGHT - 40),
@@ -325,7 +333,7 @@ def new_game():
 def trailing(ships):
     """The ship that is well behind on HP, or None."""
     a, b = sorted(ships, key=lambda s: s.hp)
-    return a if b.hp - a.hp >= COMEBACK_HP else None
+    return a if b.hp - a.hp >= (a.start_hp * 3 + 5) // 10 else None
 
 
 def claim_powerups(bullets, powerups, now, behind=None):
@@ -348,7 +356,7 @@ def hit_check(ships, bullets, now=0):
         for bullet in pygame.sprite.spritecollide(ship, bullets, False, pygame.sprite.collide_mask):
             if bullet.owner is not ship:
                 bullet.kill()
-                ship.damage(bullet.damage, now)
+                ship.damage(bullet.damage * SHIP_DAMAGE, now)
     alive = [s for s in ships if s.hp > 0]
     if len(alive) == len(ships):
         return None
@@ -371,6 +379,7 @@ def main():
     next_spawn = pygame.time.get_ticks() + random.randint(*SPAWN_MS)
     winner = None
     started = muted = False
+    start_hp = START_HP
     scores = {"Player 1": 0, "Player 2": 0}
     sparks, sounds = Sparks(), make_sounds()
 
@@ -388,18 +397,22 @@ def main():
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_m:
                     muted = not muted
+                if event.key == pygame.K_h and (winner or not started):
+                    start_hp = HP_CHOICES[(HP_CHOICES.index(start_hp) + 1) % len(HP_CHOICES)]
                 if not started and event.key == pygame.K_SPACE:
                     started = True
+                    set_health(ships, start_hp)
                     next_spawn = pygame.time.get_ticks() + random.randint(*SPAWN_MS)
                 if winner and event.key == pygame.K_r:
                     ships, bullets = new_game()
+                    set_health(ships, start_hp)
                     powerups.empty()
                     next_spawn = pygame.time.get_ticks() + random.randint(*SPAWN_MS)
                     winner = None
 
         if not started:
             screen.fill((0, 0, 0))
-            draw_start(screen, big, font)
+            draw_start(screen, big, font, start_hp)
             pygame.display.flip()
             clock.tick(FPS)
             continue
@@ -454,7 +467,7 @@ def main():
                 pygame.draw.ellipse(screen, "cyan", ship.rect.inflate(16, 16), 2)
         sparks.draw(screen)
         now = pygame.time.get_ticks()
-        for thing, max_hp in [(s, START_HP) for s in ships] + [(u, u.max_hp) for u in powerups]:
+        for thing, max_hp in [(s, s.start_hp) for s in ships] + [(u, u.max_hp) for u in powerups]:
             if now < thing.bar_until:
                 draw_bar(screen, thing.rect, thing.hp, max_hp)
         if not winner:
@@ -464,7 +477,7 @@ def main():
                 screen.blit(label, spot.clamp(screen.get_rect()))
         for ship, label, y in ((ships[0], "P1", HEIGHT - 30), (ships[1], "P2", 10)):
             x = 10
-            for kind, words in [(None, f"{label} HP: {ship.hp}")] + ([] if winner else ship.status(now)):
+            for kind, words in [(None, f"{label} HP: {ship.hp:g}")] + ([] if winner else ship.status(now)):
                 if kind:
                     screen.blit(icons[kind], (x, y - 1))
                     x += 20
@@ -476,6 +489,8 @@ def main():
             result = "Draw!" if winner == "Nobody" else f"{winner} wins!"
             text = big.render(f"{result}  Press R", True, "white")
             screen.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+            text = font.render(f"Starting health: {start_hp}      Press H to change", True, "white")
+            screen.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 45)))
         pygame.display.flip()
         clock.tick(FPS)
 
