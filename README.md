@@ -42,6 +42,10 @@ The two browsers play directly over WebRTC. `web/api/room.js` only introduces th
 Vercel, set the project's root directory to `web` and connect an Upstash Redis database, which sets `KV_REST_API_URL` and
 `KV_REST_API_TOKEN`.
 
+## Deploying
+
+Merging to `main` publishes the online game. Every other branch gets its own preview on Vercel.
+
 ## Pickup art
 
 Edit the pixel grids in `make_icons.py` and run `python make_icons.py` to redraw `icons.png` for both versions.
