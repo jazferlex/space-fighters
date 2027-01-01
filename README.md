@@ -2,12 +2,12 @@
 
 A two-player space duel. Shoot the other ship, and shoot pickups to claim them: whoever lands the last hit gets it.
 
-**Play online: https://space-fighters-rho.vercel.app** (create a game, then send the link to a friend)
+**Play online: https://space-fighters-rho.vercel.app** (create a game and send the link to a friend, or play against a bot)
 
 It started as a pygame project in 2021. There are now two versions with the same rules:
 
 - `main.py`: the desktop game, two players on one keyboard
-- `web/`: the online game, two players on two devices
+- `web/`: the online game, two players on two devices or one against a bot
 
 ## Controls
 
@@ -46,6 +46,12 @@ Vercel, set the project's root directory to `web` and connect an Upstash Redis d
 
 Merging to `main` publishes the online game. Every other branch gets its own preview on Vercel.
 
+The bot is `web/public/bot.js`. `LEVELS` sets how good Easy, Medium and Hard are.
+
 ## Pickup art
 
 Edit the pixel grids in `make_icons.py` and run `python make_icons.py` to redraw `icons.png` for both versions.
+
+## License
+
+Everything here, code and images, is under the [MIT License](LICENSE).
