@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Space Fighters</title>
+<meta name="description" content="A two-player space duel. Send a friend the link and play.">
+<link rel="icon" href="/ufo.png">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; color: #fff; font: 16px/1.5 Helvetica, Arial, sans-serif; }
+  body { display: grid; place-items: center; overflow: hidden; }
+  #stage { position: relative; width: min(100vw, 200dvh); aspect-ratio: 2; outline: 1px solid #333; }
+  canvas { width: 100%; height: 100%; display: block; }
+  body.playing { touch-action: none; user-select: none; -webkit-user-select: none; }
+  #panel { position: fixed; inset: 0; display: grid; place-content: safe center; justify-items: center; gap: 14px;
+           padding: 20px; text-align: center; overflow: auto; background: rgb(0 0 0 / .8); }
+  [hidden] { display: none !important; }
+  h1 { font-size: clamp(28px, 7vw, 52px); line-height: 1.1; }
+  p { max-width: 52ch; }
+  button, input { font: inherit; color: #fff; background: #000; border: 2px solid #fff; padding: 10px 20px; min-height: 44px; }
+  button { font-weight: bold; cursor: pointer; }
+  button:hover { background: #fff; color: #000; }
+  :focus-visible { outline: 3px solid #1e90ff; outline-offset: 2px; }
+  #share { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #link { width: min(80vw, 340px); }
+  #mute { position: fixed; top: 50%; right: 4px; translate: 0 -50%; padding: 4px 8px; font-size: 12px; border-width: 1px; opacity: .6; }
+  body:not(.playing) #mute { display: none; }
+  #turn { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) { #turn { display: block; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="screen" aria-label="Game screen"></canvas></div>
+<section id="panel">
+  <h1 id="title">SPACE FIGHTERS</h1>
+  <p id="status" role="status"></p>
+  <div id="share" hidden>
+    <input id="link" readonly aria-label="Link to send to the other player">
+    <button id="copy">Copy link</button>
+  </div>
+  <button id="go" hidden>Create a game</button>
+  <div id="help">
+    <p><b>Keyboard:</b> arrows or WASD to move, hold Space to fire.</p>
+    <p><b>Phone:</b> drag anywhere to move. You fire while touching.</p>
+    <p>Shoot pickups to claim them. The last hit gets it. Avoid the red ones. Claim the gun you already have to upgrade it.</p>
+    <p id="turn"><b>Turn your phone sideways for a bigger screen.</b></p>
+  </div>
+</section>
+<button id="mute" aria-pressed="false">Mute</button>
+<script type="module" src="/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Space Fighters
+
+A two-player space duel. Shoot the other ship, and shoot pickups to claim them: whoever lands the last hit gets it.
+
+**Play online: https://space-fighters-rho.vercel.app** (create a game, then send the link to a friend)
+
+It started as a pygame project in 2021. There are now two versions with the same rules:
+
+- `main.py`: the desktop game, two players on one keyboard
+- `web/`: the online game, two players on two devices
+
+## Controls
+
+| | Move | Fire |
+|---|---|---|
+| Desktop, player 1 | Arrows | `/` |
+| Desktop, player 2 | `W` `A` `S` `D` | `F` |
+| Online, keyboard | Arrows or `W` `A` `S` `D` | Hold `Space` |
+| Online, phone | Drag anywhere | Fires while touching |
+
+## Run the desktop game
+
+```
+pip install -r requirements.txt
+python main.py
+```
+
+`python test_main.py` runs the checks without opening a window.
+
+## Run the online game locally
+
+Needs Node.js. There are no packages to install.
+
+```
+cd web
+npm run dev
+```
+
+Open http://localhost:3210, or http://localhost:3210/dev/two.html to see both players in one tab. `npm test` runs the checks.
+
+The two browsers play directly over WebRTC. `web/api/room.js` only introduces them, using Redis. To host your own copy on
+Vercel, set the project's root directory to `web` and connect an Upstash Redis database, which sets `KV_REST_API_URL` and
+`KV_REST_API_TOKEN`.
+
+## Pickup art
+
+Edit the pixel grids in `make_icons.py` and run `python make_icons.py` to redraw `icons.png` for both versions.
