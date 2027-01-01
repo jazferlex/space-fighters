@@ -4,7 +4,7 @@ export const W = 800, H = 400, TICK = 1000 / 120;
 export const SHIP_DAMAGE = 0.5; // HP a ship loses per point of shot damage; pickups take the full point
 export const START_HP = 10, MAX_LEVEL = 5;
 const SHIP_W = 59, SHIP_H = 34, SHIP_SPEED = 2, BULLET_SPEED = 5, COOLDOWN = 300;
-const SPAWN = [3000, 7000], ITEM_LIFE = 15000, MAX_ITEMS = 3;
+const SPAWN = [1000, 2500], ITEM_LIFE = 15000, MAX_ITEMS = 5;
 const BOOST_MS = 10000, SHIELD_MS = 15000, SHIELD_HP = 3, STAT_MS = 30000;
 const COUNTDOWN = 3000;
 
