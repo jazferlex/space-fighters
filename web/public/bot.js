@@ -4,14 +4,14 @@ import { W, GUNS, dir } from "./sim.js";
 
 // every: ms between decisions; notice: chance per decision to see a shot coming; error: how far off it aims, in px;
 // lineUp: how close to lined up before it fires, in px (a normal shot can hit from about 58);
-// patient: whether it waits for a better gun before facing someone who holds still
+// greed: the share of pickups it goes for; patient: whether it waits for a better gun before facing someone who holds still
 export const LEVELS = {
-  easy: { every: 300, notice: 0.3, error: 60, lineUp: 45 },
-  medium: { every: 200, notice: 0.65, error: 35, lineUp: 56, patient: true },
-  hard: { every: 80, notice: 1, error: 15, lineUp: 56, patient: true },
+  easy: { every: 300, notice: 0.3, error: 60, lineUp: 45, greed: 0.25 },
+  medium: { every: 200, notice: 0.65, error: 35, lineUp: 56, greed: 0.7, patient: true },
+  hard: { every: 80, notice: 1, error: 15, lineUp: 56, greed: 1, patient: true },
 };
 
-export function makeBot(me = 1, rng = Math.random, { every, notice, error, lineUp, patient } = LEVELS.medium) {
+export function makeBot(me = 1, rng = Math.random, { every, notice, error, lineUp, greed, patient } = LEVELS.medium) {
   const ahead = dir(me); // the way it fires
   let nextThink = 0, goal = null, target = null, side = 1, foeX = null, parkedSince = 0;
 
@@ -21,6 +21,7 @@ export function makeBot(me = 1, rng = Math.random, { every, notice, error, lineU
     return { ticks, gap: b.x + b.dx * ticks - ship.x, reach: 36 + (b.gun === "normal" ? 29 : b.gun === "laser" ? 3 * b.level : 5) };
   };
   const wants = (ship, it) => !it.kind.endsWith("-")
+    && it.x % 1 < greed // a random share of them; x is a random fraction, so its mind stays made up
     && !(GUNS.includes(it.kind) && it.kind !== ship.gun && ship.level >= 3) // keeps a gun it has upgraded
     && (it.y - ship.y) * ahead > 20;
 

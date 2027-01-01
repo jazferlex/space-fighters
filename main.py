@@ -42,10 +42,10 @@ HP_CHOICES = (5, 10, 20, 30)  # H picks one; it is the same for both players
 MAX_GUN_LEVEL = 5
 FLASH_MS = 80
 RATE = 22050              # sound sample rate
-SPAWN_MS = (3000, 7000)   # random wait between power-ups
+SPAWN_MS = (1000, 2500)   # random wait between power-ups
 POWERUP_LIFE_MS = 15000   # uncollected ones disappear
 BOOST_MS = 10000
-MAX_POWERUPS = 3
+MAX_POWERUPS = 5
 # kind: spark colour
 POWERUPS = {"health": "green3", "rapid": "gold", "speed": "dodgerblue", "shield": "cyan",
             "normal": "white", "spread": "orange", "laser": "magenta"}

@@ -83,10 +83,10 @@ test("win is scored once, double KO is a draw, state survives JSON", () => {
   assert.equal(s.winner, "draw"); assert.deepEqual(s.wins, [0, 0]);
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
 });
-test("every pickup kind spawns, at most three at once", () => {
+test("every pickup kind spawns, at most five at once", () => {
   const r = rng(3), kinds = new Set(Array.from({ length: 5000 }, () => S.newItem(0, r).kind));
   assert.equal(kinds.size, Object.keys(S.KINDS).length);
   const s = S.newRound(0, 1, [0, 0], r); let peak = 0;
   for (let k = 0; k < 120 * 120; k++) { S.step(s, [false, false], r); peak = Math.max(peak, s.items.length); }
-  assert.equal(peak, 3);
+  assert.equal(peak, 5);
 });

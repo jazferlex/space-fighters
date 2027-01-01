@@ -4,11 +4,15 @@ import * as S from "../public/sim.js";
 import { LEVELS, makeBot } from "../public/bot.js";
 
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-// a casual person: drifts after the bot, changing their mind about twice a second, and holds fire down
+// a casual person: drifts after the bot or about half the good pickups, changing their mind about twice a second,
+// and holds fire down
 function casual(r) {
   let next = 0, x = 400;
   return (s) => {
-    if (s.t >= next) { next = s.t + 300 + r() * 400; x = s.ships[1].x + (r() * 2 - 1) * 130; }
+    if (s.t >= next) { next = s.t + 300 + r() * 400; 
+      const item = s.items.find((it) => !it.kind.endsWith("-") && (it.x * 10) % 1 < 0.5);
+      x = item ? item.x + (r() * 2 - 1) * 60 : s.ships[1].x + (r() * 2 - 1) * 130;
+    }
     return { dx: (x - s.ships[0].x) / 2, dy: 0, fire: true };
   };
 }
@@ -52,7 +56,7 @@ test("standing still and holding fire doesn't beat medium or hard", () => {
   }
 });
 test("the bot waits out the countdown, and holds fire behind a nerf", () => {
-  const s = S.newRound(0, 1, [0, 0], rng(1)), bot = makeBot(1, rng(2), { every: 200, notice: 1, error: 0, lineUp: 56 });
+  const s = S.newRound(0, 1, [0, 0], rng(1)), bot = makeBot(1, rng(2), { every: 200, notice: 1, error: 0, lineUp: 56, greed: 1 });
   assert.deepEqual(bot(s), { dx: 0, dy: 0, fire: false });
   s.t = s.startAt; assert.equal(bot(s).fire, true);
   s.items.push({ kind: "fire-", x: 400, y: 200, hp: 3, maxHp: 3, expires: 1e12, barUntil: 0 });
