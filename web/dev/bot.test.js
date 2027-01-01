@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../public/sim.js";
-import { makeBot } from "../public/bot.js";
+import { LEVELS, makeBot } from "../public/bot.js";
 
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 // a casual person: drifts after the bot, changing their mind about twice a second, and holds fire down
@@ -35,14 +35,17 @@ test("the bot beats a player who does nothing, within a minute", () => {
     assert.equal(s.winner, 1); assert.ok(ms < 60000, `took ${ms} ms`);
   }
 });
-test("the bot is a fair fight for a casual player, and rounds end", () => {
-  const games = Array.from({ length: 200 }, (_, k) => match(k + 1, casual));
-  assert.ok(games.every(({ s }) => s.winner !== null));
-  const wins = games.filter(({ s }) => s.winner === 1).length;
-  assert.ok(wins > 60 && wins < 150, `bot won ${wins} of 200`);
+test("easy, medium and hard are clearly apart against a casual player, and rounds end", () => {
+  const rate = (level) => {
+    const games = Array.from({ length: 200 }, (_, k) => match(k + 1, casual, LEVELS[level]));
+    assert.ok(games.every(({ s }) => s.winner !== null));
+    return games.filter(({ s }) => s.winner === 1).length / 200;
+  };
+  const [easy, medium, hard] = ["easy", "medium", "hard"].map(rate), seen = `bot won ${easy}, ${medium}, ${hard}`;
+  assert.ok(easy < 0.3, seen); assert.ok(medium > 0.4 && medium < 0.65, seen); assert.ok(hard > 0.75, seen);
 });
 test("the bot waits out the countdown, and holds fire behind a nerf", () => {
-  const s = S.newRound(0, 1, [0, 0], rng(1)), bot = makeBot(1, rng(2), { notice: 1, error: 0 });
+  const s = S.newRound(0, 1, [0, 0], rng(1)), bot = makeBot(1, rng(2), { every: 200, notice: 1, error: 0 });
   assert.deepEqual(bot(s), { dx: 0, dy: 0, fire: false });
   s.t = s.startAt; assert.equal(bot(s).fire, true);
   s.items.push({ kind: "fire-", x: 400, y: 200, hp: 3, maxHp: 3, expires: 1e12, barUntil: 0 });

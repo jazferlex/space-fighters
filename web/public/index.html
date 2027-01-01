@@ -22,7 +22,7 @@
   button { font-weight: bold; cursor: pointer; }
   button:hover { background: #fff; color: #000; }
   :focus-visible { outline: 3px solid #1e90ff; outline-offset: 2px; }
-  #share { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #share, #levels { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   #link { width: min(80vw, 340px); }
   #mute { position: fixed; top: 50%; right: 4px; translate: 0 -50%; padding: 4px 8px; font-size: 12px; border-width: 1px; opacity: .6; }
   body:not(.playing) #mute { display: none; }
@@ -40,6 +40,11 @@
     <button id="copy">Copy link</button>
   </div>
   <button id="go" hidden>Create a game</button>
+  <div id="levels" hidden>
+    <button data-level="easy">Easy</button>
+    <button data-level="medium">Medium</button>
+    <button data-level="hard">Hard</button>
+  </div>
   <button id="solo" hidden>Play against a bot</button>
   <div id="help">
     <p><b>Keyboard:</b> arrows or WASD to move, hold Space to fire.</p>

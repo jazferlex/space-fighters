@@ -1,6 +1,6 @@
 import * as S from "./sim.js";
 import { connect } from "./net.js";
-import { makeBot } from "./bot.js";
+import { LEVELS, makeBot } from "./bot.js";
 
 const { W, H, TICK } = S;
 const $ = (id) => document.getElementById(id);
@@ -8,7 +8,7 @@ const params = new URLSearchParams(location.search);
 const joining = params.has("room") && !params.has("host");
 const me = joining ? 1 : 0; // the host is ship 0 and runs the rules; the guest is ship 1
 
-let bot = null; // solo play: the bot flies ship 1
+let bot = null, level = null; // solo play: the bot flies ship 1
 let link = null, linked = false, state = null, lastHeard = 0;
 let guest = null; // host: the guest's latest input
 let mine = null; // guest: my own ship's position, moved here so steering has no lag
@@ -319,7 +319,7 @@ function receive(data) {
 }
 
 // ---------- panel ----------
-function panel(title, status, { button = null, second = null, help = false, share = false } = {}) {
+function panel(title, status, { button = null, second = null, help = false, share = false, levels = false } = {}) {
   $("panel").hidden = false;
   document.body.classList.remove("playing");
   $("title").textContent = title;
@@ -330,6 +330,7 @@ function panel(title, status, { button = null, second = null, help = false, shar
   if (second) $("solo").textContent = second;
   $("help").hidden = !help;
   $("share").hidden = !share;
+  $("levels").hidden = !levels;
 }
 function hidePanel() {
   $("panel").hidden = true;
@@ -347,7 +348,7 @@ function showResult() {
   setTimeout(() => { // let the explosion play first
     if (shownFor !== round || !linked) return;
     const title = state.winner === "draw" ? "DRAW" : state.winner === me ? "YOU WIN" : "YOU LOSE";
-    panel(title, `Wins: you ${state.wins[me]}, enemy ${state.wins[1 - me]}`, { button: "Play again", second: bot && "Main menu" });
+    panel(title, `Wins: you ${state.wins[me]}, ${bot ? `${level} bot` : "enemy"} ${state.wins[1 - me]}`, { button: "Play again", second: bot && "Main menu" });
   }, 1000);
 }
 function playAgain() {
@@ -356,9 +357,10 @@ function playAgain() {
   $("status").textContent = "Starting…";
 }
 
-function startSolo() {
+function startSolo(chosen) {
   startAudio();
-  bot = makeBot();
+  level = chosen;
+  bot = makeBot(1, Math.random, LEVELS[level]);
   linked = true;
   state = S.newRound();
   hidePanel();
@@ -401,7 +403,12 @@ function begin() {
 }
 
 $("go").onclick = () => (link || bot ? playAgain() : begin());
-$("solo").onclick = () => (bot ? location.reload() : startSolo());
+$("solo").onclick = () => {
+  if (bot) location.reload();
+  else if ($("levels").hidden) panel("PLAY AGAINST A BOT", "How good should it be?", { levels: true, second: "Back", help: true });
+  else menu();
+};
+for (const b of document.querySelectorAll("[data-level]")) b.onclick = () => startSolo(b.dataset.level);
 $("mute").onclick = (e) => { toggleMute(); e.currentTarget.blur(); };
 $("link").onfocus = (e) => e.target.select();
 $("copy").onclick = async () => {
@@ -420,11 +427,12 @@ $("copy").onclick = async () => {
 };
 
 const resuming = params.has("host");
-panel(
+const menu = () => panel(
   "SPACE FIGHTERS",
   joining ? "A friend invited you to a duel." : resuming ? "Your game was interrupted." : "Duel a friend on another device, or fly solo against a bot.",
   { button: joining ? "Join the game" : resuming ? "Resume" : "Create a game", second: !joining && !resuming && "Play against a bot", help: true },
 );
+menu();
 requestAnimationFrame(frame);
 
 // for testing on this machine only

@@ -2,10 +2,14 @@
 // It only reconsiders a few times a second, misses some incoming shots and aims a little off, so it can be beaten.
 import { W, GUNS, dir } from "./sim.js";
 
-const THINK_MS = 200;
-const DEFAULT = { notice: 0.75, error: 35 }; // chance to see a shot coming per think; how far off it aims, in px
+// every: ms between decisions; notice: chance per decision to see a shot coming; error: how far off it aims, in px
+export const LEVELS = {
+  easy: { every: 300, notice: 0.3, error: 60 },
+  medium: { every: 200, notice: 0.75, error: 35 },
+  hard: { every: 80, notice: 1, error: 15 },
+};
 
-export function makeBot(me = 1, rng = Math.random, { notice, error } = DEFAULT) {
+export function makeBot(me = 1, rng = Math.random, { every, notice, error } = LEVELS.medium) {
   const ahead = dir(me); // the way it fires
   let nextThink = 0, goal = null, target = null, side = 1;
 
@@ -35,7 +39,7 @@ export function makeBot(me = 1, rng = Math.random, { notice, error } = DEFAULT) 
   return function bot(state) {
     const { t, ships, items } = state, ship = ships[me];
     if (t < state.startAt || state.winner !== null) { nextThink = 0; goal = null; return { dx: 0, dy: 0, fire: false }; }
-    if (t >= nextThink) { nextThink = t + THINK_MS; think(state); }
+    if (t >= nextThink) { nextThink = t + every; think(state); }
     const lined = Math.abs(target.x - ship.x) < 45;
     const badAhead = items.some((it) => it.kind.endsWith("-") && Math.abs(it.x - ship.x) < 50 && (it.y - ship.y) * ahead > 0);
     return { dx: (goal.x - ship.x) / ship.speed, dy: (goal.y - ship.y) / ship.speed, fire: lined && !badAhead };

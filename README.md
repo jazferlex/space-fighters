@@ -46,7 +46,7 @@ Vercel, set the project's root directory to `web` and connect an Upstash Redis d
 
 Merging to `main` publishes the online game. Every other branch gets its own preview on Vercel.
 
-The bot is `web/public/bot.js`. Its `DEFAULT` line sets how good it is.
+The bot is `web/public/bot.js`. `LEVELS` sets how good Easy, Medium and Hard are.
 
 ## Pickup art
 
