@@ -12,13 +12,14 @@ def run(b, ships, now):
 
 (p1, p2), b = main.new_game()
 p2.collect("shield", 0); p1.fire(0, b); run(b, [p1, p2], 10)
-assert (p2.hp, p2.shield) == (HP, 2)
+assert (p2.hp, p2.shield) == (HP, 2.5)
 p1.collect("laser", 1000); p1.fire(1000, b); assert b.sprites()[0].damage == 2
 assert not p1.fire(1400, b); run(b, [p1, p2], 1500)
-assert (p2.hp, p2.shield) == (HP, 0)
-assert p1.fire(2000, b); run(b, [p1, p2], 2000); assert p2.hp == HP - 2
-p2.collect("shield", 0); p2.damage(5, 0); assert p2.hp == HP - 4      # overflow hits HP
-p2.collect("shield", 0); p2.damage(1, 20000); assert p2.hp == HP - 5  # expired shield
+assert (p2.hp, p2.shield) == (HP, 1.5)
+assert p1.fire(2000, b); run(b, [p1, p2], 2000); assert (p2.hp, p2.shield) == (HP, 0.5)
+p2.shield = 0; p1.fire(3000, b); run(b, [p1, p2], 3000); assert p2.hp == HP - 1
+p2.collect("shield", 0); p2.damage(5, 0); assert p2.hp == HP - 3      # overflow hits HP
+p2.collect("shield", 0); p2.damage(1, 20000); assert p2.hp == HP - 4  # expired shield
 print("shield and laser ok")
 
 def volley(*kinds):
@@ -50,6 +51,10 @@ for ship, left in ((p1, 1), (p2, 2)):
     ship.fire(0, b)
     for _ in range(100): b.update(); main.claim_powerups(b, ups, 0, p1)
     assert u.hp == left
+for hp, gap in ((5, 2), (20, 6), (30, 9)):
+    main.set_health([p1, p2], hp)
+    p1.hp = hp - gap + 1; assert main.trailing([p1, p2]) is None
+    p1.hp = hp - gap; assert main.trailing([p1, p2]) is p1
 print("comeback ok")
 random.seed(5)
 assert {main.PowerUp(0).kind for _ in range(3000)} == set(main.POWERUPS) | set(main.STAT_EFFECTS) == set(main.NAMES)
@@ -81,14 +86,16 @@ n = [0]; dead = []; flip = pygame.display.flip
 def tick():
     flip(); n[0] += 1; t[0] += 8
     if n[0] == 5: snap("start"); held.add(pygame.K_SLASH)
+    if n[0] == 10: press(pygame.K_h)  # 10 becomes 20
     if n[0] == 20: assert not played; press(pygame.K_SPACE)   # nothing happens before the start
-    if n[0] == 110: assert games[0][0][1].hp < HP; snap("fight")
+    if n[0] == 30: assert games[0][0][1].start_hp == 20; press(pygame.K_h)  # ignored mid-round
+    if n[0] == 110: assert 10 < games[0][0][1].hp < 20; snap("fight")
     if len(games) == 1 and games[0][0][1].hp <= 0:
         dead.append(n[0])
         if len(dead) == 12: snap("boom")
-        if len(dead) == 200: assert played.count("boom") == 1; held.clear(); press(pygame.K_r)
+        if len(dead) == 200: assert played.count("boom") == 1; held.clear(); press(pygame.K_h); press(pygame.K_r)
     if len(games) == 2 and len(dead) == 200:
-        dead.append(0); snap("round2"); press(pygame.K_ESCAPE)
+        dead.append(0); assert [s.hp for s in games[1][0]] == [30, 30]; snap("round2"); press(pygame.K_ESCAPE)
     assert n[0] < 5000, "round never ended"
 pygame.display.flip = tick
 try: main.main()

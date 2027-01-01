@@ -1,9 +1,10 @@
 // Game rules, ported from ../main.py. No browser APIs, so node can test it.
 // The whole state is plain JSON: the host steps it and sends it to the guest.
 export const W = 800, H = 400, TICK = 1000 / 120;
+export const SHIP_DAMAGE = 0.5; // HP a ship loses per point of shot damage; pickups take the full point
 export const START_HP = 10, MAX_LEVEL = 5;
 const SHIP_W = 59, SHIP_H = 34, SHIP_SPEED = 2, BULLET_SPEED = 5, COOLDOWN = 300;
-const SPAWN = [3000, 7000], ITEM_LIFE = 15000, MAX_ITEMS = 3, COMEBACK_HP = 3;
+const SPAWN = [3000, 7000], ITEM_LIFE = 15000, MAX_ITEMS = 3;
 const BOOST_MS = 10000, SHIELD_MS = 15000, SHIELD_HP = 3, STAT_MS = 30000;
 const COUNTDOWN = 3000;
 
@@ -30,18 +31,18 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const between = (rng, [lo, hi]) => lo + rng() * (hi - lo);
 export const dir = (i) => (i === 0 ? -1 : 1); // ship 0 is at the bottom and fires up
 
-function newShip(i) {
+function newShip(i, hp) {
   return {
-    x: W / 2, y: i === 0 ? H - 40 : 40, hp: START_HP, gun: "normal", level: 1,
+    x: W / 2, y: i === 0 ? H - 40 : 40, hp, gun: "normal", level: 1,
     shield: 0, shieldUntil: 0, rapidUntil: 0, speedUntil: 0, barUntil: 0, flashUntil: 0,
     ...BASE, statUntil: {}, lastShot: -1e9, shots: 0,
   };
 }
 
-export function newRound(t = 0, round = 1, wins = [0, 0], rng = Math.random) {
+export function newRound(t = 0, round = 1, wins = [0, 0], rng = Math.random, startHp = START_HP) {
   const startAt = t + COUNTDOWN;
   return {
-    t, round, wins, startAt, winner: null, ships: [newShip(0), newShip(1)], bullets: [], items: [],
+    t, round, wins, startAt, startHp, winner: null, ships: [newShip(0, startHp), newShip(1, startHp)], bullets: [], items: [],
     nextSpawn: startAt + between(rng, SPAWN), claims: 0, claim: null,
   };
 }
@@ -128,9 +129,10 @@ export function newItem(t, rng = Math.random) {
   return { kind, x: 50 + rng() * (W - 100), y: 34 + rng() * (H - 68), hp, maxHp: hp, expires: t + ITEM_LIFE, barUntil: 0 };
 }
 
-export function trailing(ships) {
+// 30% of the starting health behind: 3 HP in a 10 HP round
+export function trailing({ ships, startHp }) {
   const gap = ships[0].hp - ships[1].hp;
-  return Math.abs(gap) < COMEBACK_HP ? -1 : gap < 0 ? 0 : 1;
+  return Math.abs(gap) < Math.floor((startHp * 3 + 5) / 10) ? -1 : gap < 0 ? 0 : 1;
 }
 
 // One tick. Ships have already been moved; firing = [bool, bool].
@@ -151,7 +153,7 @@ export function step(state, firing, rng = Math.random) {
     if (firing[i]) fire(state, i);
   });
 
-  const behind = trailing(ships);
+  const behind = trailing(state);
   state.bullets = state.bullets.filter((b) => {
     b.x += b.dx;
     b.y += dir(b.i) * b.v;
@@ -169,7 +171,7 @@ export function step(state, firing, rng = Math.random) {
     }
     const foe = 1 - b.i, target = shipBoxes(ships[foe], foe);
     if (shotBoxes(b).some((a) => target.some((c) => overlap(a, c)))) {
-      damage(ships[foe], shotDamage(b), t);
+      damage(ships[foe], shotDamage(b) * SHIP_DAMAGE, t);
       return false;
     }
     return true;
