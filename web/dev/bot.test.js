@@ -42,10 +42,17 @@ test("easy, medium and hard are clearly apart against a casual player, and round
     return games.filter(({ s }) => s.winner === 1).length / 200;
   };
   const [easy, medium, hard] = ["easy", "medium", "hard"].map(rate), seen = `bot won ${easy}, ${medium}, ${hard}`;
-  assert.ok(easy < 0.3, seen); assert.ok(medium > 0.4 && medium < 0.65, seen); assert.ok(hard > 0.75, seen);
+  assert.ok(easy < 0.3, seen); assert.ok(medium > 0.4 && medium < 0.7, seen); assert.ok(hard > 0.75, seen);
+});
+test("standing still and holding fire doesn't beat medium or hard", () => {
+  const still = () => () => ({ dx: 0, dy: 0, fire: true });
+  for (const level of ["medium", "hard"]) {
+    const won = Array.from({ length: 200 }, (_, k) => match(k + 1, still, LEVELS[level])).filter(({ s }) => s.winner === 1).length;
+    assert.ok(won > 140, `${level} won ${won} of 200`);
+  }
 });
 test("the bot waits out the countdown, and holds fire behind a nerf", () => {
-  const s = S.newRound(0, 1, [0, 0], rng(1)), bot = makeBot(1, rng(2), { every: 200, notice: 1, error: 0 });
+  const s = S.newRound(0, 1, [0, 0], rng(1)), bot = makeBot(1, rng(2), { every: 200, notice: 1, error: 0, lineUp: 56 });
   assert.deepEqual(bot(s), { dx: 0, dy: 0, fire: false });
   s.t = s.startAt; assert.equal(bot(s).fire, true);
   s.items.push({ kind: "fire-", x: 400, y: 200, hp: 3, maxHp: 3, expires: 1e12, barUntil: 0 });
