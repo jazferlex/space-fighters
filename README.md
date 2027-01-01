@@ -51,3 +51,7 @@ The bot is `web/public/bot.js`. `LEVELS` sets how good Easy, Medium and Hard are
 ## Pickup art
 
 Edit the pixel grids in `make_icons.py` and run `python make_icons.py` to redraw `icons.png` for both versions.
+
+## License
+
+Everything here, code and images, is under the [MIT License](LICENSE).
